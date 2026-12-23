@@ -1,17 +1,24 @@
-"""nautilus-panes: Miller column view and split view for GNOME Files.
+"""Shared engine of Nautilus Pillars (column view) and Nautilus Split (split
+view) for GNOME Files.
 
-Loaded by nautilus-python from ~/.local/share/nautilus-python/extensions.
+Files loads this through nautilus-python, from the same folder as the two
+small extension files. On its own it does nothing: nautilus_pillars.py and
+nautilus_split.py each call enable() with the feature they add. Python loads
+one copy of this module per Files process, so with both installed they share
+one set of window hooks.
+
 Files has no API for adding views, so this works from inside the process:
 every pane and every column is a real NautilusWindowSlot placed next to the
 tab's own slot, and whichever one has focus is made the window's active slot
 so the toolbar, path bar, sidebar and menus act on it.
 
 Everything is guarded: if the widget tree does not look as expected (for
-example after a major Files release), the extension leaves Files untouched.
+example after a major Files release), Files is left untouched.
 """
 
 import json
 import os
+import shutil
 import sys
 import traceback
 
@@ -21,28 +28,40 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango  # noqa: E402
 
-try:
-    gi.require_version("Nautilus", "4.1")
-    from gi.repository import Nautilus  # noqa: E402
-except Exception:  # pragma: no cover
-    Nautilus = None
+Nautilus = None
+for _version in ("4.1", "4.0"):  # 4.0 is Files 43 to 48
+    try:
+        gi.require_version("Nautilus", _version)
+        from gi.repository import Nautilus  # noqa: E402
+        break
+    except Exception:
+        continue
 
-DEBUG = bool(os.environ.get("NAUTILUS_PANES_DEBUG"))
+DEBUG = bool(os.environ.get("AER_EXTENSIONS_DEBUG"))
 VIEW_LIST = 1
 VIEW_GRID = 2
 COLUMN_WIDTH = 240
 COLUMN_MIN_WIDTH = 120
 PREVIEW_WIDTH = 300
-STATE_PATH = os.path.join(GLib.get_user_config_dir(), "nautilus-panes", "state.json")
-ICON_DIR = os.path.join(GLib.get_user_cache_dir(), "nautilus-panes", "icons")
+STATE_PATH = os.path.join(GLib.get_user_config_dir(), "aer-extensions", "state.json")
+ICON_DIR = os.path.join(GLib.get_user_cache_dir(), "aer-extensions", "icons")
+
+# nautilus-panes was the single extension that did both jobs before Pillars
+# and Split. The two cannot share a Files process.
+OLD_MODULE = "nautilus_panes"
+OLD_STATE_PATH = os.path.join(GLib.get_user_config_dir(), "nautilus-panes", "state.json")
+
+PILLARS = "pillars"
+SPLIT = "split"
+FEATURES = set()  # what the installed extension files switched on
 
 ICONS = {
-    "nautilus-panes-columns-symbolic": (
+    "aer-pillars-symbolic": (
         '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">'
         '<path fill="#222" d="M3 1a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 '
         "2-2V3a2 2 0 0 0-2-2zm0 2h2v10H3zm4 0h2v10H7zm4 0h2v10h-2z\"/></svg>"
     ),
-    "nautilus-panes-split-symbolic": (
+    "aer-split-symbolic": (
         '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">'
         '<path fill="#222" d="M3 1a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 '
         '2-2V3a2 2 0 0 0-2-2zm0 2h4v10H3zm6 0h4v10H9z"/></svg>'
@@ -71,9 +90,13 @@ CSS = """
 """
 
 
+def warn(*args):
+    print("aer-extensions:", *args, file=sys.stderr, flush=True)
+
+
 def log(*args):
     if DEBUG:
-        print("nautilus-panes:", *args, file=sys.stderr, flush=True)
+        warn(*args)
 
 
 def guard(func):
@@ -83,8 +106,7 @@ def guard(func):
         try:
             return func(*args, **kwargs)
         except Exception:
-            print("nautilus-panes: error in %s\n%s" % (func.__name__, traceback.format_exc()),
-                  file=sys.stderr, flush=True)
+            warn("error in %s\n%s" % (func.__name__, traceback.format_exc()))
             return None
 
     wrapper.__name__ = func.__name__
@@ -130,6 +152,14 @@ def uri_equal(a, b):
 class State:
     def __init__(self):
         self.columns = False
+
+    def load(self):
+        try:
+            if not os.path.exists(STATE_PATH) and os.path.exists(OLD_STATE_PATH):
+                os.makedirs(os.path.dirname(STATE_PATH), exist_ok=True)
+                shutil.copyfile(OLD_STATE_PATH, STATE_PATH)
+        except OSError:
+            pass
         try:
             with open(STATE_PATH) as f:
                 self.columns = bool(json.load(f).get("columns", False))
@@ -332,8 +362,8 @@ class Column:
                 for col, visible in self.saved_columns:
                     col.set_visible(visible)
                 self.saved_columns = None
-            if header is not None:
-                header.set_visible(True)
+                if header is not None:
+                    header.set_visible(True)
 
     def on_column_visible(self, col, _pspec):
         if self.pane.column_mode and col.get_visible():
@@ -1195,7 +1225,7 @@ class Tab:
         self.paned.set_start_child(self.left.widget())
         slot.set_child(self.paned)
         slot._np_tab = self
-        if STATE.columns:
+        if PILLARS in FEATURES and STATE.columns:
             self.left.set_column_mode(True)
 
     def window(self):
@@ -1240,7 +1270,7 @@ class Tab:
                 self.paned.set_position(width // 2)
             if uri:
                 slot_open(slot, uri)
-            if STATE.columns:
+            if PILLARS in FEATURES and STATE.columns:
                 self.right.set_column_mode(True)
             self.activate(slot)
             GLib.idle_add(guard(lambda: self.right is not None
@@ -1306,16 +1336,21 @@ class WindowHook:
         if header is None:
             log("no header bar; shortcuts only")
             return
-        self.split_button = Gtk.ToggleButton(icon_name="nautilus-panes-split-symbolic")
-        self.split_button.set_tooltip_text("Split View (F3)")
-        self.split_button.set_focus_on_click(False)
-        self.split_button.connect("toggled", guard(self.on_split_toggled))
-        self.columns_button = Gtk.ToggleButton(icon_name="nautilus-panes-columns-symbolic")
-        self.columns_button.set_tooltip_text("Column View (Ctrl+3)")
-        self.columns_button.set_focus_on_click(False)
-        self.columns_button.connect("toggled", guard(self.on_columns_toggled))
-        header.pack_end(self.split_button)
-        header.pack_end(self.columns_button)
+        if SPLIT in FEATURES:
+            self.split_button = self.add_button(
+                header, "aer-split-symbolic", "Split View (F3)", self.on_split_toggled)
+        if PILLARS in FEATURES:
+            self.columns_button = self.add_button(
+                header, "aer-pillars-symbolic", "Column View (Ctrl+3)", self.on_columns_toggled)
+
+    @staticmethod
+    def add_button(header, icon, tooltip, toggled):
+        button = Gtk.ToggleButton(icon_name=icon)
+        button.set_tooltip_text(tooltip)
+        button.set_focus_on_click(False)
+        button.connect("toggled", guard(toggled))
+        header.pack_end(button)
+        return button
 
     # -- current tab / pane -------------------------------------------------
 
@@ -1391,13 +1426,13 @@ class WindowHook:
         mods = state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK
                         | Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.SUPER_MASK)
         ctrl = mods == Gdk.ModifierType.CONTROL_MASK
-        if keyval == Gdk.KEY_F3 and not mods:
+        if SPLIT in FEATURES and keyval == Gdk.KEY_F3 and not mods:
             self.toggle_split()
             return True
         pane = self.current_pane()
         if pane is None:
             return False
-        if ctrl and keyval == Gdk.KEY_3:
+        if PILLARS in FEATURES and ctrl and keyval == Gdk.KEY_3:
             self.set_columns(pane, not pane.column_mode)
             return True
         if ctrl and keyval in (Gdk.KEY_1, Gdk.KEY_2) and pane.column_mode:
@@ -1460,28 +1495,30 @@ def start():
     if GObject.type_from_name("NautilusWindowSlot") == GObject.TYPE_INVALID:
         log("not inside Files; inactive")
         return False
+    if OLD_MODULE in sys.modules:
+        warn("the older nautilus-panes extension is also installed, so Nautilus Pillars and "
+             "Nautilus Split are staying off. Remove %s and restart Files."
+             % (getattr(sys.modules[OLD_MODULE], "__file__", None) or OLD_MODULE + ".py"))
+        return False
+    if Nautilus is None:
+        warn("the Nautilus introspection data was not found; staying off")
+        return False
+    STATE.load()
     install_resources()
     app.connect("window-added", lambda _app, window: GLib.idle_add(hook_window, window))
     for window in app.get_windows():
         hook_window(window)
-    test = os.environ.get("NAUTILUS_PANES_TEST")
-    if test:
-        GLib.timeout_add(1500, run_test, test, app)
     return False
 
 
-def run_test(path, app):
-    env = {"app": app, "HOOKS": HOOKS, "__file__": path}
-    env.update(globals())
-    try:
-        with open(path) as f:
-            exec(compile(f.read(), path, "exec"), env)
-    except Exception:
-        traceback.print_exc()
-    return False
+def enable(feature):
+    """Called by each extension file as Files loads it. Files loads them all
+    before its main loop runs, so by the time start() runs FEATURES is
+    complete, whichever file came first."""
+    if not FEATURES:
+        GLib.idle_add(start)
+    FEATURES.add(feature)
 
 
 if __name__ == "__main__" and sys.argv[1:2] == ["--details"]:
     details_main(sys.argv[2:])
-else:
-    GLib.idle_add(start)

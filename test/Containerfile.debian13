@@ -1,0 +1,9 @@
+FROM docker.io/library/debian:trixie
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    nautilus python3-nautilus gir1.2-gtk-4.0 gir1.2-adw-1 \
+    gir1.2-gexiv2-0.10 gir1.2-poppler-0.18 gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-good \
+    xvfb dbus-daemon adwaita-icon-theme librsvg2-common fonts-cantarell libgl1-mesa-dri \
+    xdg-user-dirs gvfs procps curl ca-certificates xdotool imagemagick && apt-get clean
+RUN useradd -m -s /bin/bash tester
+USER tester
+WORKDIR /home/tester

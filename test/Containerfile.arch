@@ -1,0 +1,7 @@
+FROM docker.io/library/archlinux:latest
+RUN pacman -Syu --noconfirm nautilus nautilus-python gexiv2 poppler-glib gst-plugins-base-libs gst-plugins-good \
+    xorg-server-xvfb adwaita-icon-theme adwaita-fonts mesa xdg-user-dirs gvfs procps-ng curl \
+    xdotool imagemagick && pacman -Scc --noconfirm
+RUN useradd -m tester
+USER tester
+WORKDIR /home/tester

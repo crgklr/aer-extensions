@@ -1,0 +1,8 @@
+FROM registry.fedoraproject.org/fedora:44
+RUN dnf install -y --setopt=minrate=200k --setopt=timeout=10 --setopt=install_weak_deps=False nautilus nautilus-python python3-gobject \
+    libgexiv2 poppler-glib gstreamer1-plugins-base gstreamer1-plugins-good \
+    xorg-x11-server-Xvfb dbus-daemon adwaita-icon-theme adwaita-fonts-all mesa-dri-drivers \
+    glycin-loaders xdg-user-dirs gvfs procps-ng curl xdotool ImageMagick && dnf clean all
+RUN useradd -m tester
+USER tester
+WORKDIR /home/tester

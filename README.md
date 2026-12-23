@@ -26,12 +26,12 @@ too, each pane can be in column view on its own.
 
 ## Install
 
-    curl -fsSL https://raw.githubusercontent.com/aersuite/aer-extensions/main/install.sh | bash
+    curl -fsSL https://raw.githubusercontent.com/crgklr/aer-extensions/main/install.sh | bash
 
 For only one of them, name it:
 
-    curl -fsSL https://raw.githubusercontent.com/aersuite/aer-extensions/main/install.sh | bash -s -- pillars
-    curl -fsSL https://raw.githubusercontent.com/aersuite/aer-extensions/main/install.sh | bash -s -- split
+    curl -fsSL https://raw.githubusercontent.com/crgklr/aer-extensions/main/install.sh | bash -s -- pillars
+    curl -fsSL https://raw.githubusercontent.com/crgklr/aer-extensions/main/install.sh | bash -s -- split
 
 Or clone this repository and run `./install.sh`, `./install.sh pillars` or
 `./install.sh split`.
@@ -49,7 +49,7 @@ Run it again to update.
 | `--remove-old` | removes the older nautilus-panes extension without asking |
 
 Packages for Fedora 44, Debian 13 and Ubuntu 26.04 are attached to each
-[release](https://github.com/aersuite/aer-extensions/releases):
+[release](https://github.com/crgklr/aer-extensions/releases):
 `nautilus-pillars`, `nautilus-split`, and `nautilus-aer-engine`, which both
 need. After installing packages, restart Files with `nautilus -q`.
 

@@ -5,7 +5,7 @@ Version:        %{app_version}
 Release:        1%{?dist}
 Summary:        Column view and split view for GNOME Files
 License:        GPL-3.0-or-later
-URL:            https://github.com/aersuite/aer-extensions
+URL:            https://github.com/crgklr/aer-extensions
 BuildArch:      noarch
 
 %description

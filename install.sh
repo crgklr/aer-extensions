@@ -2,8 +2,8 @@
 # Installs (or removes) Nautilus Pillars and Nautilus Split for the current
 # user. Run it from a copy of the repository, or straight from the web:
 #
-#   curl -fsSL https://raw.githubusercontent.com/aersuite/aer-extensions/main/install.sh | bash
-#   curl -fsSL https://raw.githubusercontent.com/aersuite/aer-extensions/main/install.sh | bash -s -- pillars
+#   curl -fsSL https://raw.githubusercontent.com/crgklr/aer-extensions/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/crgklr/aer-extensions/main/install.sh | bash -s -- pillars
 #
 # AER_EXTENSIONS_URL changes where a web install downloads its files from.
 set -euo pipefail
@@ -24,7 +24,7 @@ Usage: install.sh [pillars] [split] [options]
 EOF
 }
 
-BASE_URL=${AER_EXTENSIONS_URL:-https://raw.githubusercontent.com/aersuite/aer-extensions/main}
+BASE_URL=${AER_EXTENSIONS_URL:-https://raw.githubusercontent.com/crgklr/aer-extensions/main}
 ENGINE=nautilus_aer_engine.py
 OLD=nautilus_panes.py
 TESTED_MAJORS="48 50 51"

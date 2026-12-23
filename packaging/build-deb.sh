@@ -19,7 +19,7 @@ make() {
     install -d "$root/usr/share/doc/$1" "$root/DEBIAN"
     cat > "$root/usr/share/doc/$1/copyright" <<EOF
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Source: https://github.com/aersuite/aer-extensions
+Source: https://github.com/crgklr/aer-extensions
 
 Files: *
 Copyright: 2026 AerSuite
@@ -32,10 +32,10 @@ EOF
 Package: $1
 Version: $version
 Architecture: all
-Maintainer: AerSuite <noreply@aersuite.github.io>
+Maintainer: AerSuite <crgklr@users.noreply.github.com>
 Section: gnome
 Priority: optional
-Homepage: https://github.com/aersuite/aer-extensions
+Homepage: https://github.com/crgklr/aer-extensions
 Installed-Size: $(du -sk --exclude=DEBIAN "$root" | cut -f1)
 EOF
         cat
